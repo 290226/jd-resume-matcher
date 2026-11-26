@@ -11,6 +11,7 @@ python -m PyInstaller --noconfirm --clean --windowed --onefile ^
   --name ResumeAgent ^
   --icon assets\icon.ico ^
   --add-data "ui;ui" ^
+  --add-data "examples;examples" ^
   --collect-all webview ^
   --collect-data docx ^
   --hidden-import win32com.client ^
