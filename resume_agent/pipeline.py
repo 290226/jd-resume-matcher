@@ -34,14 +34,24 @@ def _dump(path: Path, obj) -> None:
 
 
 def _apply_and_export(
-    resume_path: Path, patch: dict, work_docx: Path, work_pdf: Path
+    resume_path: Path,
+    patch: dict,
+    work_docx: Path,
+    work_pdf: Path,
+    scale: float | None = None,
 ) -> tuple[int | None, list[str], list[dict]]:
-    """从原简历重新加载，应用补丁，导出 PDF 并数页。"""
+    """从原简历重新加载，应用补丁，导出 PDF 并数页。
+
+    scale 给了就再整体缩一次字号，用来兜住文字压不下去的超页情况。
+    """
     doc = docx_io.open_document(resume_path)
     snap = docx_io.scan(doc)
 
     applied, missed = docx_io.apply_patches(snap, patch.get("patches", []))
     deleted = docx_io.delete_segments(snap, [d.get("id") for d in patch.get("delete", [])])
+
+    if scale is not None:
+        docx_io.scale_fonts(doc, scale)
 
     docx_io.save_document(doc, work_docx)
 
@@ -163,10 +173,29 @@ def run(
         pages, applied, missed = _apply_and_export(resume_path, patch, work_docx, work_pdf)
         progress(f"    压缩后 {pages} 页")
 
+    # 文字压了两轮还超页，就动字号。版式不动，只等比缩小字号和行距，
+    # 从 95% 一档一档往下试，缩到 85% 还超就不再动了，那样已经影响阅读。
+    shrink = None
+    if pages is not None and pages > 1:
+        progress("    文字压不下去，改缩字号")
+        for factor in cfg.get("shrink_steps", [0.95, 0.90, 0.85]):
+            pages, applied, missed = _apply_and_export(
+                resume_path, patch, work_docx, work_pdf, scale=factor
+            )
+            if pages is None:
+                break
+            progress(f"    字号缩到 {factor:.0%}，{pages} 页")
+            if pages <= 1:
+                shrink = factor
+                break
+
     if pages == 1:
-        progress("    正好一页")
+        if shrink:
+            progress(f"    正好一页，字号缩到 {shrink:.0%}")
+        else:
+            progress("    正好一页")
     elif pages is not None and pages > 1:
-        progress(f"    压了 {rounds} 轮仍是 {pages} 页，看报告里的 overflow 提示")
+        progress(f"    压了 {rounds} 轮、字号缩到 {shrink or 0.85:.0%} 仍是 {pages} 页，看报告里的 overflow 提示")
     elif pages is not None and pages < 1:
         progress("    不足一页，内容偏少")
 
@@ -197,6 +226,7 @@ def run(
         "pages_before": orig_pages,
         "pages_after": pages,
         "compress_rounds": rounds,
+        "font_scale": shrink,
         "budget": budget,
         "applied": applied,
         "missed": missed,

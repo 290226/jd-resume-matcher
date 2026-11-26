@@ -174,6 +174,92 @@ def delete_segments(snap: Snapshot, ids: list) -> list[str]:
     return removed
 
 
+# ---------- 缩字号兜底 ----------
+
+FONT_FLOOR_PT = 8.0
+
+
+def _iter_paragraphs(doc):
+    """正文段落和表格里的段落都要走一遍，表格排版的简历正文全在单元格里。"""
+    for para in doc.paragraphs:
+        yield para
+    for table in doc.tables:
+        seen = set()
+        for row in table.rows:
+            for cell in row.cells:
+                key = id(cell._tc)
+                if key in seen:
+                    continue
+                seen.add(key)
+                for para in cell.paragraphs:
+                    yield para
+
+
+def _effective_size(run) -> float | None:
+    """取 run 实际生效的字号。run 上没写就顺着样式链往上找。"""
+    if run.font.size is not None:
+        return run.font.size.pt
+    style = run.style
+    guard = 0
+    while style is not None and guard < 10:
+        if style.font.size is not None:
+            return style.font.size.pt
+        style = style.base_style
+        guard += 1
+    return None
+
+
+def scale_fonts(doc, factor: float, floor_pt: float = FONT_FLOOR_PT) -> dict:
+    """整体缩字号，把超页的内容塞回一页。
+
+    只改字号是不够的。行距如果是固定值，行高不跟着字号变，缩了也白缩，
+    所以固定行距和段前段后间距要一起按比例缩。
+    字号有下限，再小打出来就看不清了，那种情况不如让用户自己删内容。
+    """
+    from docx.shared import Length, Pt
+
+    scaled_runs = 0
+    scaled_paras = 0
+    smallest = None
+
+    for para in _iter_paragraphs(doc):
+        fmt = para.paragraph_format
+        touched = False
+
+        spacing = fmt.line_spacing
+        if isinstance(spacing, Length):
+            new_spacing = max(spacing.pt * factor, spacing.pt - 6)
+            fmt.line_spacing = Pt(round(new_spacing, 1))
+            touched = True
+        for attr in ("space_before", "space_after"):
+            val = getattr(fmt, attr)
+            if isinstance(val, Length) and val.pt > 0:
+                setattr(fmt, attr, Pt(round(val.pt * factor, 1)))
+                touched = True
+        if touched:
+            scaled_paras += 1
+
+        for run in para.runs:
+            if not run.text.strip():
+                continue
+            size = _effective_size(run)
+            if size is None:
+                size = 10.5
+            new_size = max(size * factor, min(size, floor_pt))
+            if new_size >= size - 0.05:
+                continue
+            run.font.size = Pt(round(new_size, 1))
+            scaled_runs += 1
+            smallest = new_size if smallest is None else min(smallest, new_size)
+
+    return {
+        "factor": round(factor, 3),
+        "runs": scaled_runs,
+        "paragraphs": scaled_paras,
+        "smallest_pt": round(smallest, 1) if smallest else None,
+    }
+
+
 # ---------- 数字白名单 ----------
 
 NUM_RE = re.compile(r"\d+(?:\.\d+)?")

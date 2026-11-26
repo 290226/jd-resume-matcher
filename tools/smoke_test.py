@@ -124,6 +124,23 @@ def smoke() -> None:
     for c in cases:
         print(f"  {c:<10} -> {sorted(docx_io.extract_numbers(c))}")
 
+    # 缩字号兜底检查：生效字号要按比例变小，制表位不能动
+    print("\n缩字号检查：")
+    from docx import Document
+    doc2 = Document(str(ROOT / "examples" / "resume_example.docx"))
+    before = [docx_io._effective_size(r) for p in doc2.paragraphs for r in p.runs
+              if r.text.strip()]
+    tabs_before = sum(len(p.paragraph_format.tab_stops) for p in doc2.paragraphs)
+    info = docx_io.scale_fonts(doc2, 0.9)
+    after = [docx_io._effective_size(r) for p in doc2.paragraphs for r in p.runs
+             if r.text.strip()]
+    tabs_after = sum(len(p.paragraph_format.tab_stops) for p in doc2.paragraphs)
+
+    dropped = sum(1 for a, b in zip(after, before) if a is not None and b is not None and a < b)
+    print(f"  改动 run {info['runs']} 个，生效字号变小 {dropped} 个，最小 {info['smallest_pt']}pt")
+    print(f"  最低字号不低于 {docx_io.FONT_FLOOR_PT}pt：{min(after) >= docx_io.FONT_FLOOR_PT}")
+    print(f"  制表位 {tabs_before} -> {tabs_after}（应保持不变）")
+
 
 if __name__ == "__main__":
     smoke()

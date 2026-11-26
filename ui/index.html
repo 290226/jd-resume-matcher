@@ -442,13 +442,17 @@ function render(r){
 
   // 篇幅
   const ov = r.overflow;
-  if(ov && ov !== "none"){
-    $("#secOverflow").innerHTML =
-      '<div class="sect-title">篇幅提示</div>' +
-      `<div class="item miss">${ov}</div>`;
-  } else {
-    $("#secOverflow").innerHTML = "";
+  let ovHtml = "";
+  if(r.font_scale){
+    ovHtml += `<div class="item"><b>字号缩到 ${Math.round(r.font_scale * 100)}%</b>　` +
+      `版式没动，内容超一页，等比缩小了字号和行距。</div>`;
   }
+  if(ov && ov !== "none"){
+    ovHtml += `<div class="item miss">${ov}</div>`;
+  }
+  $("#secOverflow").innerHTML = ovHtml
+    ? '<div class="sect-title">篇幅提示</div>' + ovHtml
+    : "";
 }
 
 // ---------- 事件 ----------

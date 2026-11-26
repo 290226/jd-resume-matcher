@@ -16,6 +16,8 @@ DEFAULTS = {
     "max_chars_per_bullet": 45,
     "max_compress_rounds": 2,
     "max_review_rounds": 2,
+    # 文字压不下去时依次尝试的字号倍数，版式不动，只等比缩字号和行距
+    "shrink_steps": [0.95, 0.90, 0.85],
 }
 
 
