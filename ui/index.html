@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>简历定制</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --card:#ffffff; --line:#e3e6ea; --line-soft:#eef0f3;
+    --text:#1f2328; --muted:#6b7280; --faint:#9aa1ab;
+    --brand:#2f6feb; --brand-dark:#1f57c3; --brand-soft:#eaf1ff;
+    --ok:#12805c; --warn:#b45309; --err:#c0392b;
+    --radius:10px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Microsoft YaHei","PingFang SC","Hiragino Sans GB",system-ui,sans-serif;
+    background:var(--bg); color:var(--text); font-size:14px; line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  header{
+    height:56px; display:flex; align-items:center; gap:12px;
+    padding:0 20px; background:var(--card); border-bottom:1px solid var(--line);
+  }
+  .brand{font-size:15px; font-weight:600; letter-spacing:.3px}
+  .brand span{color:var(--faint); font-weight:400; font-size:13px; margin-left:8px}
+  .spacer{flex:1}
+  button{
+    font-family:inherit; font-size:13px; cursor:pointer; border-radius:7px;
+    border:1px solid var(--line); background:var(--card); color:var(--text);
+    padding:7px 14px; transition:.15s;
+  }
+  button:hover{border-color:#c9ced6; background:#fafbfc}
+  button:disabled{opacity:.45; cursor:not-allowed}
+  button.primary{
+    background:var(--brand); border-color:var(--brand); color:#fff;
+    padding:9px 26px; font-size:14px; font-weight:500;
+  }
+  button.primary:hover{background:var(--brand-dark); border-color:var(--brand-dark)}
+  button.ghost{border-color:transparent; color:var(--muted)}
+  button.ghost:hover{background:#f0f2f5; color:var(--text)}
+
+  .banner{
+    display:flex; align-items:center; gap:10px;
+    margin:14px 20px 0; padding:10px 14px; border-radius:8px;
+    background:#fff8e6; border:1px solid #f5e0a8; color:#8a5a00; font-size:13px;
+  }
+  .banner b{font-weight:600}
+  .banner button{padding:4px 12px; font-size:12px; border-color:#e0c078; background:#fff}
+
+  main{max-width:1080px; margin:0 auto; padding:20px}
+  .grid{display:grid; grid-template-columns:1.35fr 1fr; gap:16px}
+  .card{
+    background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+    padding:16px;
+  }
+  .card > label{
+    display:block; font-size:13px; font-weight:600; margin-bottom:10px; color:#3d4450;
+  }
+  .card > label em{
+    font-style:normal; font-weight:400; color:var(--faint); margin-left:6px; font-size:12px;
+  }
+  textarea{
+    width:100%; height:270px; resize:vertical; border:1px solid var(--line);
+    border-radius:8px; padding:12px; font-family:inherit; font-size:13px;
+    line-height:1.7; color:var(--text); background:#fcfcfd; outline:none;
+  }
+  textarea:focus{border-color:var(--brand); background:#fff}
+
+  .dropzone{
+    height:190px; border:1.5px dashed #ccd2da; border-radius:8px;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:6px; cursor:pointer; transition:.15s; background:#fcfcfd;
+  }
+  .dropzone:hover,.dropzone.over{border-color:var(--brand); background:var(--brand-soft)}
+  .dz-title{font-size:13px; color:#3d4450}
+  .dz-sub{font-size:12px; color:var(--faint)}
+  .dz-icon{font-size:26px; color:#b9c0ca; line-height:1; margin-bottom:4px}
+  .file-info{
+    margin-top:12px; padding:10px 12px; background:#f4f7fb; border-radius:8px;
+    font-size:12.5px; color:#3d4450; display:flex; align-items:center; gap:8px;
+  }
+  .file-info .name{flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .file-info .size{color:var(--faint); font-size:12px}
+
+  .actions{display:flex; align-items:center; gap:14px; margin:18px 0}
+  .hint{font-size:12.5px; color:var(--faint)}
+
+  .log{
+    font-family:Consolas,"Courier New",monospace; font-size:12.5px; line-height:1.9;
+    max-height:220px; overflow-y:auto; color:#3d4450; white-space:pre-wrap;
+  }
+  .log .t{color:var(--faint); margin-right:8px}
+
+  .result-head{display:flex; align-items:center; gap:28px; padding-bottom:16px;
+    border-bottom:1px solid var(--line-soft); margin-bottom:16px}
+  .metric{display:flex; flex-direction:column; gap:2px}
+  .metric .num{font-size:26px; font-weight:600; line-height:1.2; letter-spacing:-.5px}
+  .metric .num small{font-size:13px; font-weight:400; color:var(--faint); margin-left:2px}
+  .metric .lbl{font-size:12px; color:var(--muted)}
+  .metric.ok .num{color:var(--ok)}
+  .metric.warn .num{color:var(--warn)}
+
+  .sect-title{font-size:12px; font-weight:600; color:var(--muted); margin:16px 0 8px;
+    text-transform:uppercase; letter-spacing:.6px}
+  .sect-title:first-child{margin-top:0}
+  .item{
+    padding:9px 12px; background:#fafbfc; border-left:3px solid var(--line);
+    border-radius:0 6px 6px 0; font-size:13px; margin-bottom:6px; color:#3d4450;
+  }
+  .item.miss{border-left-color:#e0a13c; background:#fffaf0}
+  .item.bad{border-left-color:#d9534f; background:#fdf3f2}
+  .item b{font-weight:600}
+  .item .tag{
+    display:inline-block; font-size:11px; padding:1px 6px; border-radius:4px;
+    background:#eef0f3; color:var(--muted); margin-right:6px; font-weight:400;
+  }
+  .out-btns{display:flex; gap:10px; margin-top:18px}
+
+  .modal{
+    position:fixed; inset:0; background:rgba(20,24,30,.4);
+    display:flex; align-items:center; justify-content:center; z-index:50;
+  }
+  .modal-box{
+    width:460px; background:var(--card); border-radius:12px; padding:22px;
+    box-shadow:0 18px 50px rgba(20,24,30,.18);
+  }
+  .modal-box h2{font-size:16px; font-weight:600; margin-bottom:4px}
+  .modal-box p.sub{font-size:12.5px; color:var(--muted); margin-bottom:18px; line-height:1.6}
+  .field{margin-bottom:14px}
+  .field label{display:block; font-size:12.5px; font-weight:600; margin-bottom:6px; color:#3d4450}
+  .field input{
+    width:100%; padding:9px 11px; border:1px solid var(--line); border-radius:7px;
+    font-family:inherit; font-size:13px; outline:none; background:#fcfcfd;
+  }
+  .field input:focus{border-color:var(--brand); background:#fff}
+  .field .tip{font-size:11.5px; color:var(--faint); margin-top:5px}
+  .modal-foot{display:flex; justify-content:flex-end; gap:10px; margin-top:20px}
+  .err-msg{color:var(--err); font-size:12.5px; margin-top:8px; display:none}
+
+  .hidden{display:none !important}
+  .spin{
+    display:inline-block; width:12px; height:12px; border:2px solid #cfd5dd;
+    border-top-color:var(--brand); border-radius:50%; animation:sp .7s linear infinite;
+    vertical-align:-2px; margin-right:7px;
+  }
+  @keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">简历定制<span>按 JD 微调，固定一页</span></div>
+  <div class="spacer"></div>
+  <button id="btnSettings">设置</button>
+</header>
+
+<div id="keyBanner" class="banner hidden">
+  <b>还没配置 API Key。</b>这个工具调用大模型来改写，需要你自己的 Key，填一次就行。
+  <div class="spacer"></div>
+  <button id="btnBannerKey">现在填写</button>
+</div>
+
+<main>
+  <section class="grid">
+    <div class="card">
+      <label>岗位 JD <em>把招聘网站的全文粘进来</em></label>
+      <textarea id="jd" placeholder="岗位职责、任职要求，全部复制过来。写得越全，改写越准。"></textarea>
+    </div>
+
+    <div class="card">
+      <label>原版简历 <em>只支持 .docx</em></label>
+      <div id="dropzone" class="dropzone">
+        <div class="dz-icon">＋</div>
+        <div class="dz-title">点击选择文件</div>
+        <div class="dz-sub">也可以直接把 docx 拖进来</div>
+      </div>
+      <div id="fileInfo" class="file-info hidden">
+        <span class="name"></span>
+        <span class="size"></span>
+      </div>
+    </div>
+  </section>
+
+  <div class="actions">
+    <button id="btnStart" class="primary">开始改写</button>
+    <span class="hint">输出一页 A4，同时生成 Word 和 PDF</span>
+  </div>
+
+  <section id="progressCard" class="card hidden" style="margin-bottom:16px">
+    <div class="log" id="log"></div>
+  </section>
+
+  <section id="resultCard" class="card hidden">
+    <div class="result-head">
+      <div class="metric" id="mPages">
+        <div class="num">-</div><div class="lbl">页数</div>
+      </div>
+      <div class="metric" id="mScore">
+        <div class="num">-</div><div class="lbl">匹配评分</div>
+      </div>
+      <div class="metric" id="mRewrite">
+        <div class="num">-</div><div class="lbl">改写段落</div>
+      </div>
+      <div class="spacer"></div>
+      <div class="out-btns">
+        <button id="btnPdf">打开 PDF</button>
+        <button id="btnFolder">打开文件夹</button>
+      </div>
+    </div>
+
+    <div id="secGaps"></div>
+    <div id="secRisks"></div>
+    <div id="secOverflow"></div>
+  </section>
+</main>
+
+<div id="settingsModal" class="modal hidden">
+  <div class="modal-box">
+    <h2>模型设置</h2>
+    <p class="sub">这里填你自己的 API Key，不会上传到任何地方，只存在本机配置文件里。</p>
+
+    <div class="field">
+      <label>API Key</label>
+      <input id="inpKey" type="password" placeholder="sk-...">
+      <div class="tip">DeepSeek 控制台可以申请，也可以用任何 OpenAI 兼容的服务</div>
+    </div>
+
+    <div class="field">
+      <label>接口地址</label>
+      <input id="inpBase" type="text" placeholder="https://api.deepseek.com/v1">
+    </div>
+
+    <div class="field">
+      <label>模型名</label>
+      <input id="inpModel" type="text" placeholder="deepseek-chat">
+    </div>
+
+    <div class="err-msg" id="cfgErr"></div>
+
+    <div class="modal-foot">
+      <button id="btnCancelCfg">取消</button>
+      <button id="btnSaveCfg" class="primary" style="padding:8px 20px">保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+let resumePath = "";
+let jobId = null;
+let timer = null;
+let hasKey = false;
+
+function fmtSize(n){
+  if(n < 1024) return n + " B";
+  if(n < 1048576) return (n/1024).toFixed(0) + " KB";
+  return (n/1048576).toFixed(1) + " MB";
+}
+
+// ---------- 设置 ----------
+async function loadConfig(){
+  const cfg = await window.pywebview.api.get_config();
+  $("#inpBase").value = cfg.api_base || "";
+  $("#inpModel").value = cfg.model || "";
+  $("#inpKey").value = cfg.api_key_masked || "";
+  hasKey = !!cfg.has_key;
+  $("#keyBanner").classList.toggle("hidden", hasKey);
+  if(!hasKey) openSettings();
+  return cfg;
+}
+
+function openSettings(){ $("#settingsModal").classList.remove("hidden"); }
+function closeSettings(){ $("#settingsModal").classList.add("hidden"); }
+
+async function saveConfig(){
+  const key = $("#inpKey").value.trim();
+  const base = $("#inpBase").value.trim();
+  const model = $("#inpModel").value.trim();
+  if(!key || key.includes("****")){
+    showCfgErr("请填入完整的 API Key");
+    return;
+  }
+  const res = await window.pywebview.api.save_config(base, key, model);
+  if(res.ok){
+    hasKey = true;
+    closeSettings();
+    $("#keyBanner").classList.add("hidden");
+  } else {
+    showCfgErr(res.error || "保存失败");
+  }
+}
+
+function showCfgErr(msg){
+  const el = $("#cfgErr");
+  el.textContent = msg;
+  el.style.display = "block";
+}
+
+// ---------- 选文件 ----------
+async function pickResume(){
+  const res = await window.pywebview.api.pick_resume();
+  if(res && res.path) setResume(res.path, res.size);
+}
+
+function setResume(path, size){
+  resumePath = path;
+  const name = path.split(/[\\/]/).pop();
+  $("#fileInfo").classList.remove("hidden");
+  $("#fileInfo .name").textContent = name;
+  $("#fileInfo .size").textContent = size ? fmtSize(size) : "";
+}
+
+// ---------- 跑任务 ----------
+function addLog(text){
+  const log = $("#log");
+  const t = new Date().toLocaleTimeString("zh-CN", {hour12:false});
+  const div = document.createElement("div");
+  const span = document.createElement("span");
+  span.className = "t";
+  span.textContent = t;
+  div.appendChild(span);
+  div.appendChild(document.createTextNode(text));
+  log.appendChild(div);
+  log.scrollTop = log.scrollHeight;
+}
+
+async function start(){
+  if(!hasKey){ openSettings(); return; }
+  const jd = $("#jd").value.trim();
+  if(!jd){ alert("先把 JD 粘进来"); return; }
+  if(!resumePath){ alert("先选一份 docx 简历"); return; }
+
+  $("#btnStart").disabled = true;
+  $("#btnStart").innerHTML = '<span class="spin"></span>改写中';
+  $("#progressCard").classList.remove("hidden");
+  $("#resultCard").classList.add("hidden");
+  $("#log").innerHTML = "";
+
+  const res = await window.pywebview.api.start_job(jd, resumePath);
+  if(!res.ok){
+    addLog("启动失败：" + res.error);
+    resetBtn();
+    return;
+  }
+  jobId = res.job_id;
+  timer = setInterval(poll, 700);
+}
+
+async function poll(){
+  if(!jobId) return;
+  const st = await window.pywebview.api.poll(jobId);
+  if(st.lines && st.lines.length){
+    const log = $("#log");
+    while(log.children.length < st.lines.length){
+      addLog(st.lines[log.children.length]);
+    }
+  }
+  if(st.done){
+    clearInterval(timer); timer = null;
+    resetBtn();
+    if(st.error){
+      addLog("出错：" + st.error);
+      return;
+    }
+    render(st.result);
+  }
+}
+
+function resetBtn(){
+  $("#btnStart").disabled = false;
+  $("#btnStart").textContent = "开始改写";
+}
+
+function render(r){
+  window.__lastPdf = (r.outputs && r.outputs.pdf) || "";
+  window.__lastDir = (r.outputs && r.outputs.docx)
+    ? r.outputs.docx.replace(/[\\/][^\\/]+$/, "") : "";
+  $("#resultCard").classList.remove("hidden");
+
+  const pages = r.pages_after;
+  $("#mPages").querySelector(".num").innerHTML =
+    pages === null ? "?" : `${pages}<small>页</small>`;
+  $("#mPages").className = "metric " + (pages === 1 ? "ok" : "warn");
+
+  const review = r.review || {};
+  const total = review.total;
+  $("#mScore").querySelector(".num").innerHTML =
+    total ? `${total}<small>/25</small>` : "—";
+  $("#mScore").className = "metric " + (total >= 20 ? "ok" : "warn");
+
+  $("#mRewrite").querySelector(".num").textContent = r.applied.length;
+
+  // 短板
+  const gaps = (r.gaps || []).filter(g => g.status !== "covered");
+  let html = "";
+  if(gaps.length){
+    html += '<div class="sect-title">简历缺口</div>';
+    gaps.forEach(g => {
+      html += `<div class="item miss"><span class="tag">${g.status === "missing" ? "缺失" : "偏弱"}</span>` +
+              `<b>${g.requirement}</b>　${g.note || ""}</div>`;
+    });
+  }
+  // 顺序建议
+  const ro = r.reorder || [];
+  if(ro.length){
+    html += '<div class="sect-title">顺序建议</div>';
+    ro.forEach(x => {
+      html += `<div class="item"><b>${x.move} 移到 ${x.before} 之前</b>　${x.reason || ""}</div>`;
+    });
+  }
+  $("#secGaps").innerHTML = html;
+
+  // 拦截
+  const risks = r.number_risks || [];
+  if(risks.length){
+    $("#secRisks").innerHTML =
+      '<div class="sect-title">被拦下的编造数字</div>' +
+      risks.map(x => `<div class="item bad">${x.text || ""}<br>` +
+        `<span class="tag">多出数字</span>${(x.extra_numbers || []).join("、")}</div>`).join("");
+  } else {
+    $("#secRisks").innerHTML = "";
+  }
+
+  // 篇幅
+  const ov = r.overflow;
+  if(ov && ov !== "none"){
+    $("#secOverflow").innerHTML =
+      '<div class="sect-title">篇幅提示</div>' +
+      `<div class="item miss">${ov}</div>`;
+  } else {
+    $("#secOverflow").innerHTML = "";
+  }
+}
+
+// ---------- 事件 ----------
+$("#btnSettings").onclick = openSettings;
+$("#btnBannerKey").onclick = openSettings;
+$("#btnCancelCfg").onclick = closeSettings;
+$("#btnSaveCfg").onclick = saveConfig;
+$("#dropzone").onclick = pickResume;
+$("#btnStart").onclick = start;
+
+$("#btnPdf").onclick = () => window.pywebview.api.open_path(window.__lastPdf || "");
+$("#btnFolder").onclick = () => window.pywebview.api.open_folder(window.__lastDir || "");
+
+const dz = $("#dropzone");
+["dragenter","dragover"].forEach(e => dz.addEventListener(e, ev => {
+  ev.preventDefault(); dz.classList.add("over");
+}));
+["dragleave","drop"].forEach(e => dz.addEventListener(e, ev => {
+  ev.preventDefault(); dz.classList.remove("over");
+}));
+dz.addEventListener("drop", ev => {
+  const f = ev.dataTransfer.files[0];
+  if(!f) return;
+  if(f.path){ setResume(f.path, f.size); }
+  else { alert("这个环境拿不到文件路径，请点击选择"); }
+});
+
+window.addEventListener("pywebviewready", () => { loadConfig(); });
+</script>
+</body>
+</html>

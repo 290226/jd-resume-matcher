@@ -1,0 +1,184 @@
+{
+  "patches": [
+    {
+      "id": "#8",
+      "old": "负责车载激光雷达镜头脏污检测模块的算法开发与数据闭环。",
+      "new": "搭建雷达镜头脏污检测的数据闭环，覆盖采集、初筛到模型迭代。",
+      "stars": 4,
+      "reason": "把负责开发换成搭建闭环，动作层级更具体，同时交代了链路范围",
+      "fact_check": "none"
+    },
+    {
+      "id": "#9",
+      "old": "使用 Qwen-VL 对采集图像做初筛，配合规则过滤把模型调用量降低约 90%。",
+      "new": "用 Qwen-VL 做图像初筛，规则过滤后再调用模型，把调用量降低 90%。",
+      "stars": 5,
+      "reason": "JD 要求多模态模型使用经验，Qwen-VL 是 VLM 的直接证据，保留并说清调用顺序",
+      "fact_check": "90 来自原文同段"
+    },
+    {
+      "id": "#10",
+      "old": "设计仰角带动态阈值策略，把残差噪声从 0.68m 降到 0.05m。",
+      "new": "设计仰角带动态阈值，把残差噪声从 0.68m 压到 0.05m。",
+      "stars": 5,
+      "reason": "动作加量化结果，只做压缩不改事实",
+      "fact_check": "0.68、0.05 来自原文同段"
+    },
+    {
+      "id": "#13",
+      "old": "负责知识图谱补全任务，基于 Kinship 数据集训练 TransE 及改进模型。",
+      "new": "在 Kinship 数据集上训练 TransE 与改进模型，完成知识图谱补全。",
+      "stars": 3,
+      "reason": "与岗位无关，但属于实习经历需要保留，改成动作开头并压短",
+      "fact_check": "none"
+    },
+    {
+      "id": "#14",
+      "old": "通过引入 GCN 融合与 Optuna 调参，把 MRR 从 0.1064 提升到 0.2555。",
+      "new": "融合 GCN 与 Optuna 调参，把 MRR 从 0.1064 提到 0.2555。",
+      "stars": 4,
+      "reason": "保留指标提升，体现调参能力，对应 JD 的模型调优要求",
+      "fact_check": "0.1064、0.2555 来自原文同段"
+    },
+    {
+      "id": "#18",
+      "old": "基于 DeepCAD 数据集实现正交三视图到三维体素的重建。",
+      "new": "基于 DeepCAD 实现三视图到三维体素的重建。",
+      "stars": 3,
+      "reason": "体现三维空间理解能力，压缩冗余修饰",
+      "fact_check": "none"
+    },
+    {
+      "id": "#19",
+      "old": "搭建 GCA 与 MGCL 模块，在 RTX 4090 上完成训练验证。",
+      "new": "自建 GCA 与 MGCL 模块，在 RTX 4090 上完成训练验证。",
+      "stars": 4,
+      "reason": "自建比搭建更能体现模块设计能力，训练规模是可信度支撑",
+      "fact_check": "4090 来自原文同段"
+    },
+    {
+      "id": "#20",
+      "old": "使用 AutoDL 容器环境管理 50GB 数据盘。",
+      "new": "用 AutoDL 容器管理 50GB 数据盘与训练环境。",
+      "stars": 3,
+      "reason": "对应 JD 的 Docker 容器化要求，补上训练环境这层信息",
+      "fact_check": "50 来自原文同段"
+    },
+    {
+      "id": "#22",
+      "old": "在 PyBullet 仿真环境搭建抓取任务，用行为克隆训练 6 自由度机械臂策略。",
+      "new": "在 PyBullet 搭建抓取任务，用模仿学习训练 6 自由度机械臂策略。",
+      "stars": 5,
+      "reason": "行为克隆换成 JD 原词模仿学习，关键词对齐且语义不变",
+      "fact_check": "6 来自原文同段"
+    },
+    {
+      "id": "#23",
+      "old": "采集 3000 条专家演示轨迹，成功率从 42% 提升到 78%。",
+      "new": "采集 3000 条专家演示轨迹，抓取成功率从 42% 提到 78%。",
+      "stars": 5,
+      "reason": "补上成功率的对象，避免歧义，数字全部保留",
+      "fact_check": "3000、42、78 来自原文同段"
+    },
+    {
+      "id": "#24",
+      "old": "把训练好的策略迁移到真实 UR5 机械臂，完成 20 次抓取测试。",
+      "new": "把策略迁移到真机 UR5，完成 20 次抓取测试。",
+      "stars": 5,
+      "reason": "JD 加分项点名真机部署和 UR5，这一条是最强匹配证据，前置措辞",
+      "fact_check": "20 来自原文同段"
+    },
+    {
+      "id": "#26",
+      "old": "Python、PyTorch、Transformer、vLLM、Docker、Linux、Git",
+      "new": "Python、PyTorch、Transformer、Docker、Linux、vLLM、Git",
+      "stars": 4,
+      "reason": "按 JD 出现顺序重排，PyTorch 和 Docker 提前，ATS 扫描更容易命中",
+      "fact_check": "none"
+    },
+    {
+      "id": "#30",
+      "old": "持续跟进具身智能方向进展，复现过 Diffusion Policy 的仿真实验。",
+      "new": "复现 Diffusion Policy 的仿真实验，持续跟进具身智能方向进展。",
+      "stars": 4,
+      "reason": "JD 明确要求跟进前沿工作，Diffusion Policy 属于策略学习方法，是这一条的实证，动作前置更醒目",
+      "fact_check": "none"
+    }
+  ],
+  "reorder": [
+    {
+      "move": "#21",
+      "before": "#17",
+      "reason": "机械臂抓取是岗位最相关的经历，应排在项目经历第一条。移动时需连同 #22 到 #24 三条 bullet 一起移动"
+    }
+  ],
+  "delete": [
+    {
+      "id": "#11",
+      "reason": "流水线运维与岗位无关，且没有可量化的结果，删掉腾出篇幅"
+    },
+    {
+      "id": "#15",
+      "reason": "整理实验记录属于过程性描述，不携带成果信息"
+    }
+  ],
+  "gaps": [
+    {
+      "requirement": "VLA（视觉语言动作模型）训练与部署",
+      "status": "missing",
+      "note": "简历没有 VLA 相关经验，最接近的是 Qwen-VL 的推理调用，属于 VLM 范畴但不是动作模型"
+    },
+    {
+      "requirement": "强化学习",
+      "status": "missing",
+      "note": "只有模仿学习路线，没有强化学习或策略优化的经历"
+    },
+    {
+      "requirement": "ROS / ROS2",
+      "status": "missing",
+      "note": "简历未提及 ROS，真机部分只写了 UR5，面试可能被追问控制链路"
+    },
+    {
+      "requirement": "VLM 多模态模型",
+      "status": "weak",
+      "note": "有 Qwen-VL 的推理使用和调用量优化，但没有微调或视觉语言特征融合的深度工作"
+    },
+    {
+      "requirement": "模仿学习",
+      "status": "covered",
+      "note": "机械臂抓取项目用行为克隆训练，与 JD 要求直接对应"
+    },
+    {
+      "requirement": "真机部署",
+      "status": "covered",
+      "note": "策略迁移到真实 UR5 并完成 20 次抓取测试"
+    },
+    {
+      "requirement": "会议论文",
+      "status": "missing",
+      "note": "简历没有论文记录，属于加分项缺失"
+    }
+  ],
+  "keyword_coverage": {
+    "covered": [
+      "PyTorch",
+      "Transformer",
+      "VLM",
+      "多模态",
+      "Linux",
+      "Docker",
+      "Python",
+      "真机部署",
+      "UR5",
+      "模仿学习",
+      "数据管线"
+    ],
+    "missing": [
+      "VLA",
+      "视觉语言动作模型",
+      "强化学习",
+      "ROS"
+    ]
+  },
+  "overflow": "none"
+}

@@ -1,0 +1,98 @@
+{
+  "role_title": "具身智能算法工程师（VLA 方向）",
+  "seniority": "mid",
+  "must_have": [
+    {
+      "skill": "PyTorch",
+      "level": "熟练",
+      "evidence_hint": "有模型训练与调优的实际经历，能说出训练规模和调参手段"
+    },
+    {
+      "skill": "Transformer",
+      "level": "熟练",
+      "evidence_hint": "训练或改造过 Transformer 类模型"
+    },
+    {
+      "skill": "模仿学习",
+      "level": "了解",
+      "evidence_hint": "行为克隆、专家演示数据采集、策略训练"
+    },
+    {
+      "skill": "VLM",
+      "level": "熟练",
+      "evidence_hint": "多模态模型的推理调用或微调经验"
+    },
+    {
+      "skill": "Linux",
+      "level": "熟练",
+      "evidence_hint": "服务器环境下的开发与训练"
+    },
+    {
+      "skill": "Docker",
+      "level": "熟练",
+      "evidence_hint": "容器化环境搭建与部署"
+    },
+    {
+      "skill": "Python",
+      "level": "精通",
+      "evidence_hint": "独立完成从数据处理到模型上线的完整链路"
+    }
+  ],
+  "nice_to_have": [
+    {
+      "skill": "真机部署",
+      "level": "了解",
+      "evidence_hint": "策略从仿真迁移到真实机械臂的调试经历"
+    },
+    {
+      "skill": "UR5",
+      "level": "了解",
+      "evidence_hint": "使用过 UR 系列机械臂"
+    },
+    {
+      "skill": "ROS",
+      "level": "了解",
+      "evidence_hint": "ROS 或 ROS2 的节点开发经验"
+    },
+    {
+      "skill": "论文",
+      "level": "了解",
+      "evidence_hint": "CoRL、ICRA、IROS 等会议或期刊发表"
+    },
+    {
+      "skill": "大规模数据管线",
+      "level": "了解",
+      "evidence_hint": "采集、清洗、标注流程的搭建经验"
+    }
+  ],
+  "keywords": [
+    "VLA",
+    "视觉语言动作模型",
+    "PyTorch",
+    "Transformer",
+    "模仿学习",
+    "强化学习",
+    "VLM",
+    "多模态",
+    "Linux",
+    "Docker",
+    "Python",
+    "真机部署",
+    "UR5",
+    "ROS",
+    "数据管线"
+  ],
+  "responsibilities": [
+    "负责 VLA 模型的训练与部署，落到机器人操作任务",
+    "参与机器人操作任务的策略学习，涵盖模仿学习与强化学习",
+    "搭建多模态感知数据的采集、清洗与标注流程",
+    "与硬件团队协作完成真机部署与性能优化",
+    "跟进具身智能方向的前沿工作并推动落地"
+  ],
+  "implicit_signals": [
+    "JD 要求独立完成从数据处理到模型上线的完整链路，说明团队规模不大，偏工程落地而不是纯研究",
+    "加分项点名 UR5 和 ROS，说明现有机器人平台是 UR 系列，入职后大概率直接上手真机",
+    "提到跟进前沿工作，说明需要读论文和复现能力，但落脚点是业务场景而非发论文"
+  ],
+  "rewrite_strategy": "候选人最强的证据是机械臂抓取项目，和岗位的模仿学习、真机部署直接对应，应该放到项目经历第一条。雷达脏污检测里的 Qwen-VL 使用经验可以支撑多模态能力，但要用 VLM 的语境表述，把调用量优化和阈值设计写成工程结果。知识图谱补全与岗位无关，压到两条以内，只保留调参和指标提升。三维重建体现空间理解，保留但压缩到三条。技能栏按 JD 顺序重排，把 PyTorch、Transformer、Docker、Linux 提前。VLA、ROS、强化学习三项简历没有，不要补，如实报告。"
+}
