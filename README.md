@@ -2,6 +2,8 @@
 
 按岗位 JD 微调你的 Word 简历，固定输出一页，同时生成 PDF。
 
+[下载 exe](https://github.com/290226/jd-resume-matcher/releases/latest) · [反馈问题](https://github.com/290226/jd-resume-matcher/issues)
+
 投不同岗位要改简历，这件事本身不难，难的是每次改完都担心两件事：格式乱了，内容编了。这个工具只做一件事，把已有的经历用目标岗位的语言重讲一遍，不新增任何事实，也不动你排好的版式。
 
 ## 它做什么
@@ -31,7 +33,7 @@ python app.py
 
 ## 不想装 Python
 
-去 Releases 下载 `ResumeAgent.exe`，双击就能用，约 23MB。功能和自己运行完全一样。
+去 [Releases](https://github.com/290226/jd-resume-matcher/releases/latest) 下载 `ResumeAgent.exe`，双击就能用，约 23MB。功能和自己运行完全一样。
 
 两个前提：系统要有 WebView2 运行时（Win10 和 Win11 自带），转 PDF 要有 Word 或 WPS。
 
