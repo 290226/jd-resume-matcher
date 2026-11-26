@@ -9,9 +9,12 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from docx import Document
-from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_TAB_ALIGNMENT
 from docx.oxml.ns import qn
 from docx.shared import Mm, Pt, RGBColor
+
+# A4 宽 595.28pt，左右各 44pt 边距，正文可用宽度就是 507pt
+TEXT_WIDTH = 507
 
 
 def set_font(run, size=10.5, bold=False, color=None):
@@ -42,20 +45,28 @@ def section(doc, title):
 
 
 def line(doc, left, right=""):
+    """左侧写单位或项目名，右侧日期右对齐。
+
+    日期用右对齐制表位，从右边距往回排。之前用的是固定左制表位，
+    「2023.09 - 2026.06」这种长日期会超出右边距折行，折下来的半个日期
+    又回落到最左边，每条经历都多占一行。
+    """
     p = doc.add_paragraph()
     p.paragraph_format.space_after = Pt(1)
+    p.paragraph_format.tab_stops.add_tab_stop(Pt(TEXT_WIDTH), WD_TAB_ALIGNMENT.RIGHT)
     set_font(p.add_run(left), 10.5, bold=True)
     if right:
         p.add_run("\t")
         set_font(p.add_run(right), 10)
-        p.paragraph_format.tab_stops.add_tab_stop(Pt(430))
     return p
 
 
 def bullet(doc, text):
     p = doc.add_paragraph(text, style="List Bullet")
     p.paragraph_format.space_after = Pt(1)
+    # 悬挂缩进和左缩进取同一个值，符号才正好压在左边距上，不会凸出去
     p.paragraph_format.left_indent = Pt(16)
+    p.paragraph_format.first_line_indent = Pt(-16)
     for r in p.runs:
         set_font(r, 10.5)
 
@@ -84,8 +95,9 @@ def build(path: Path) -> Path:
              color=RGBColor(0x44, 0x44, 0x44))
 
     section(doc, "教育背景")
-    line(doc, "同济大学  电子信息  硕士", "2023.09 - 2026.06")
-    line(doc, "南京理工大学  自动化  本科", "2019.09 - 2023.06")
+    # 示例简历放公开仓库，学校名做打码处理，避免把真实学历信息暴露出去
+    line(doc, "XX 大学  电子信息  硕士", "2023.09 - 2026.06")
+    line(doc, "XX 大学  自动化  本科", "2019.09 - 2023.06")
 
     section(doc, "实习经历")
     line(doc, "某激光雷达公司  感知算法实习生", "2025.03 - 2025.09")

@@ -35,8 +35,8 @@ def make_sample(path: Path) -> Path:
     contact.add_run("13800000000 | zhangsan@example.com | 上海")
 
     doc.add_paragraph().add_run("教育背景").bold = True
-    doc.add_paragraph("同济大学  电子信息  硕士                                        2023.09 - 2026.06")
-    doc.add_paragraph("南京理工大学  自动化  本科                                    2019.09 - 2023.06")
+    doc.add_paragraph("XX 大学  电子信息  硕士                                        2023.09 - 2026.06")
+    doc.add_paragraph("XX 大学  自动化  本科                                    2019.09 - 2023.06")
 
     doc.add_paragraph().add_run("工作经历").bold = True
     doc.add_paragraph("某某科技有限公司  算法实习生                          2025.03 - 2025.09")
