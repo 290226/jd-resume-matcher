@@ -236,8 +236,51 @@ def check_numbers(patches: list[dict], source_text: str) -> list[dict]:
 
 # ---------- 导出 ----------
 
-def export(docx_path: str | Path, pdf_path: str | Path | None = None) -> int:
-    """打开 Word 数页数，需要时另存 PDF，返回页数。"""
+def _kill_orphan_word(since: float) -> None:
+    """COM 退出后 Word 进程有时会残留，按启动时间判断只清理本次新起的。"""
+    try:
+        import psutil
+    except ImportError:
+        return
+    for proc in psutil.process_iter(["name", "create_time"]):
+        try:
+            if (proc.info["name"] or "").lower() != "winword.exe":
+                continue
+            if proc.info["create_time"] >= since - 2:
+                proc.kill()
+        except Exception:
+            continue
+
+
+def export(docx_path: str | Path, pdf_path: str | Path | None = None, timeout: int = 90) -> int:
+    """打开 Word 数页数，需要时另存 PDF，返回页数。
+
+    有些 docx 存得不太规范，Word 会卡在打开阶段，但 python-docx 能正常读。
+    数页数时遇到这种文件就重存一份副本再试，要出 PDF 则不做这个降级。
+    """
+    try:
+        return _export_once(docx_path, pdf_path, timeout)
+    except TimeoutError:
+        if pdf_path is not None:
+            raise
+        import tempfile
+
+        src = Path(docx_path)
+        tmp = Path(tempfile.gettempdir()) / f"_ra_{src.stem}.docx"
+        try:
+            Document(str(src)).save(str(tmp))
+            return _export_once(tmp, None, timeout)
+        except TimeoutError:
+            raise
+        finally:
+            tmp.unlink(missing_ok=True)
+
+
+def _export_once(docx_path: str | Path, pdf_path: str | Path | None, timeout: int) -> int:
+    import threading
+    import time
+
+    import pythoncom
     import win32com.client
 
     docx_abs = str(Path(docx_path).resolve())
@@ -247,20 +290,58 @@ def export(docx_path: str | Path, pdf_path: str | Path | None = None) -> int:
     else:
         pdf_abs = None
 
-    word = win32com.client.DispatchEx("Word.Application")
-    word.Visible = False
-    word.DisplayAlerts = 0
-    doc = None
-    try:
-        doc = word.Documents.Open(docx_abs)
-        pages = int(doc.ComputeStatistics(2))     # wdStatisticPages
-        if pdf_abs:
-            doc.SaveAs(pdf_abs, FileFormat=17)    # wdFormatPDF
-        return pages
-    finally:
-        if doc is not None:
-            doc.Close(False)
-        word.Quit()
+    started = time.time()
+    box: dict = {}
+
+    def worker() -> None:
+        pythoncom.CoInitialize()
+        word = None
+        doc = None
+        try:
+            word = win32com.client.DispatchEx("Word.Application")
+            word.Visible = False
+            word.DisplayAlerts = 0
+            doc = word.Documents.Open(
+                docx_abs,
+                ReadOnly=True,
+                AddToRecentFiles=False,
+                Visible=False,
+            )
+            pages = int(doc.ComputeStatistics(2))     # wdStatisticPages
+            if pdf_abs:
+                doc.SaveAs(pdf_abs, FileFormat=17)    # wdFormatPDF
+            box["pages"] = pages
+        except Exception as exc:                      # noqa: BLE001
+            box["error"] = exc
+        finally:
+            if doc is not None:
+                try:
+                    doc.Close(False)
+                except Exception:
+                    pass
+            if word is not None:
+                try:
+                    word.Quit()
+                except Exception:
+                    pass
+            pythoncom.CoUninitialize()
+
+    thread = threading.Thread(target=worker, daemon=True)
+    thread.start()
+    thread.join(timeout)
+
+    if thread.is_alive():
+        _kill_orphan_word(started)
+        raise TimeoutError(
+            f"Word 打开 {Path(docx_path).name} 超过 {timeout} 秒没有响应。"
+            f"通常是后台弹了对话框，检查一下任务栏里有没有 Word 窗口。"
+        )
+    if "error" in box:
+        raise box["error"]
+
+    time.sleep(0.3)
+    _kill_orphan_word(started)
+    return int(box["pages"])
 
 
 def open_document(path: str | Path):

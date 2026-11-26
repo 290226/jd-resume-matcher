@@ -5,12 +5,14 @@ from __future__ import annotations
 import subprocess
 import sys
 import threading
+import time
 import uuid
 from pathlib import Path
 
 import webview
 
 from resume_agent import config, pipeline
+from resume_agent.mock import load_example_responses
 
 ROOT = Path(__file__).resolve().parent
 
@@ -22,12 +24,27 @@ def resource_path(rel: str) -> Path:
 
 
 HTML = resource_path("ui/index.html")
+DEMO = "--demo" in sys.argv
 
 
 class Api:
     def __init__(self) -> None:
-        self.window = None
+        # 属性名以下划线开头，pywebview 才不会把它当成要暴露给 JS 的对象去递归遍历
+        self._window = None
         self.jobs: dict[str, dict] = {}
+
+    # ---- 界面日志 ----
+
+    def log(self, msg: str) -> dict:
+        """前端报错回传到本机日志，界面白屏时至少还有线索可查。"""
+        line = f"{time.strftime('%H:%M:%S')} {msg}\n"
+        try:
+            with open(config.output_dir() / "ui.log", "a", encoding="utf-8") as fh:
+                fh.write(line)
+        except Exception:
+            pass
+        print("[ui]", msg, file=sys.stderr)
+        return {"ok": True}
 
     # ---- 配置 ----
 
@@ -59,7 +76,7 @@ class Api:
 
     def pick_resume(self) -> dict:
         try:
-            picked = self.window.create_file_dialog(
+            picked = self._window.create_file_dialog(
                 webview.OPEN_DIALOG,
                 allow_multiple=False,
                 file_types=("Word 文档 (*.docx)", "所有文件 (*.*)"),
@@ -71,11 +88,32 @@ class Api:
         path = Path(picked[0])
         return {"path": str(path), "size": path.stat().st_size}
 
+    def is_demo(self) -> dict:
+        """演示模式：不需要 Key，用预置响应跑示例数据。"""
+        if not DEMO:
+            return {"demo": False}
+        resume = resource_path("examples/resume_example.docx")
+        jd = resource_path("examples/jd_example.txt")
+        if not resume.exists() or not jd.exists():
+            return {"demo": False}
+        return {
+            "demo": True,
+            "jd": jd.read_text(encoding="utf-8"),
+            "resume": str(resume),
+            "resume_name": resume.name,
+            "resume_size": resume.stat().st_size,
+        }
+
     # ---- 任务 ----
 
-    def start_job(self, jd: str, resume: str) -> dict:
+    def start_job(self, jd: str, resume: str, demo: bool = False) -> dict:
         cfg = config.load()
-        if not (cfg.get("api_key") or "").strip():
+        llm = None
+        if demo:
+            llm = load_example_responses(ROOT)
+            if llm is None:
+                return {"ok": False, "error": "找不到演示数据 examples/offline"}
+        elif not (cfg.get("api_key") or "").strip():
             return {"ok": False, "error": "还没配置 API Key"}
 
         job_id = uuid.uuid4().hex[:8]
@@ -88,7 +126,7 @@ class Api:
                     job["lines"].append(msg)
 
                 job["result"] = pipeline.run(
-                    jd, resume, config.output_dir(), cfg, progress=progress
+                    jd, resume, config.output_dir(), cfg, progress=progress, llm=llm
                 )
             except SystemExit as exc:
                 job["error"] = str(exc)
@@ -209,7 +247,7 @@ def main() -> int:
         min_size=(920, 660),
         background_color="#f6f7f9",
     )
-    api.window = window
+    api._window = window
     webview.start()
     return 0
 

@@ -260,6 +260,9 @@ function fmtSize(n){
 
 // ---------- 设置 ----------
 async function loadConfig(){
+  const dm = await window.pywebview.api.is_demo();
+  if(dm.demo){ setupDemo(dm); return; }
+
   const cfg = await window.pywebview.api.get_config();
   $("#inpBase").value = cfg.api_base || "";
   $("#inpModel").value = cfg.model || "";
@@ -268,6 +271,16 @@ async function loadConfig(){
   $("#keyBanner").classList.toggle("hidden", hasKey);
   if(!hasKey) openSettings();
   return cfg;
+}
+
+function setupDemo(dm){
+  hasKey = true;
+  $("#keyBanner").classList.add("hidden");
+  $("#jd").value = dm.jd;
+  setResume(dm.resume, dm.resume_size);
+  $("#btnStart").innerHTML = '<span class="spin"></span>演示中';
+  $("#btnStart").disabled = true;
+  setTimeout(() => start(true), 500);
 }
 
 function openSettings(){ $("#settingsModal").classList.remove("hidden"); }
@@ -325,7 +338,7 @@ function addLog(text){
   log.scrollTop = log.scrollHeight;
 }
 
-async function start(){
+async function start(isDemo){
   if(!hasKey){ openSettings(); return; }
   const jd = $("#jd").value.trim();
   if(!jd){ alert("先把 JD 粘进来"); return; }
@@ -337,7 +350,7 @@ async function start(){
   $("#resultCard").classList.add("hidden");
   $("#log").innerHTML = "";
 
-  const res = await window.pywebview.api.start_job(jd, resumePath);
+  const res = await window.pywebview.api.start_job(jd, resumePath, !!isDemo);
   if(!res.ok){
     addLog("启动失败：" + res.error);
     resetBtn();
@@ -364,6 +377,11 @@ async function poll(){
       return;
     }
     render(st.result);
+    // 跑完直接把结果推到眼前，省得用户自己往下翻
+    setTimeout(() => {
+      const card = $("#resultCard");
+      if(card && !card.classList.contains("hidden")) card.scrollIntoView({behavior:"smooth", block:"start"});
+    }, 120);
   }
 }
 
@@ -439,7 +457,7 @@ $("#btnBannerKey").onclick = openSettings;
 $("#btnCancelCfg").onclick = closeSettings;
 $("#btnSaveCfg").onclick = saveConfig;
 $("#dropzone").onclick = pickResume;
-$("#btnStart").onclick = start;
+$("#btnStart").onclick = () => start(false);
 
 $("#btnPdf").onclick = () => window.pywebview.api.open_path(window.__lastPdf || "");
 $("#btnFolder").onclick = () => window.pywebview.api.open_folder(window.__lastDir || "");
@@ -458,7 +476,28 @@ dz.addEventListener("drop", ev => {
   else { alert("这个环境拿不到文件路径，请点击选择"); }
 });
 
-window.addEventListener("pywebviewready", () => { loadConfig(); });
+window.addEventListener("error", ev => {
+  try { window.pywebview.api.log("JS error: " + ev.message + " @" + ev.filename + ":" + ev.lineno); } catch(e){}
+});
+window.addEventListener("unhandledrejection", ev => {
+  try { window.pywebview.api.log("JS reject: " + (ev.reason && (ev.reason.stack || ev.reason.message) || ev.reason)); } catch(e){}
+});
+let booted = false;
+function boot(){
+  if(booted) return;
+  if(!window.pywebview || !window.pywebview.api) return;
+  booted = true;
+  loadConfig().catch(e => {
+    try { window.pywebview.api.log("loadConfig failed: " + (e && e.stack || e)); } catch(_){}
+  });
+}
+// pywebviewready 有可能在本脚本执行前就发完了，光靠监听会漏，所以同时轮询。
+window.addEventListener("pywebviewready", boot);
+let bootTries = 0;
+const bootTimer = setInterval(() => {
+  boot();
+  if(booted || ++bootTries > 100) clearInterval(bootTimer);
+}, 100);
 </script>
 </body>
 </html>

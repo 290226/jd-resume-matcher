@@ -18,6 +18,22 @@
 
 第三条最能说明它在干什么。行为克隆和模仿学习是同一件事，但 JD 写的是模仿学习，机器筛简历时只认字面。工具做的事情就是这种对齐，而不是替你编一段机器人项目。
 
+## 看一眼
+
+粘 JD、选简历，点开始。
+
+![输入界面](docs/screenshots/01_input.png)
+
+跑完给页数、匹配评分、简历缺口。缺口那栏列的是你确实没有的东西，用来准备面试，不是让模型糊过去。
+
+![结果界面](docs/screenshots/02_result.png)
+
+成品仍然是原来的版式，还是原来那一页。
+
+![输出简历](docs/screenshots/03_output.png)
+
+以上截图来自仓库里的示例数据，人名和公司都是编的。
+
 ## 快速开始
 
 需要 Python 3.10 以上，Windows 环境，装了 Word 或 WPS（转 PDF 用）。
@@ -129,6 +145,7 @@ resume-agent/
 │   ├── docx_io.py          段落扫描、回写、数字校验、导出
 │   ├── pipeline.py         主流程
 │   ├── config.py           配置与输出目录
+│   ├── mock.py             离线演示用的预置响应
 │   └── cli.py              命令行交互
 ├── ui/index.html           界面
 ├── assets/icon.ico         应用图标
@@ -140,10 +157,16 @@ resume-agent/
 ## 没有 API Key 也想看效果
 
 ```
+python app.py --demo
+```
+
+界面会自动填入示例 JD 和示例简历，用预置的模型响应跑完整链路，不调接口，几秒钟出结果。想只跑命令行版的话：
+
+```
 python tools/offline_demo.py
 ```
 
-用预置的模型响应跑完整链路，不调接口，输出在 `demo_runs/`。可以先用这个看看成品长什么样，再决定要不要配 Key。
+输出在 `demo_runs/`。可以先用这个看看成品长什么样，再决定要不要配 Key。
 
 ## 常见问题
 
