@@ -13,6 +13,22 @@ class LLMError(RuntimeError):
     pass
 
 
+_SECRET_PATTERNS = (
+    (re.compile(r"sk-[A-Za-z0-9_\-]{8,}"), "sk-****"),
+    (re.compile(r"ghp_[A-Za-z0-9]{8,}"), "ghp_****"),
+    (re.compile(r"github_pat_[A-Za-z0-9_]{8,}"), "github_pat_****"),
+    (re.compile(r"(Bearer\s+)[A-Za-z0-9._\-]{8,}"), r"\1****"),
+)
+
+
+def mask_secrets(text: str) -> str:
+    """错误信息可能被贴到 issue 里，先把密钥形态的串抹掉。"""
+    out = str(text)
+    for pattern, repl in _SECRET_PATTERNS:
+        out = pattern.sub(repl, out)
+    return out
+
+
 class LLM:
     def __init__(self, cfg: dict):
         self.base = cfg["api_base"].rstrip("/")
@@ -45,13 +61,13 @@ class LLM:
                 if resp.status_code == 200:
                     data = resp.json()
                     return data["choices"][0]["message"]["content"]
-                last_err = f"HTTP {resp.status_code}: {resp.text[:300]}"
+                last_err = mask_secrets(f"HTTP {resp.status_code}: {resp.text[:300]}")
                 if resp.status_code in (401, 403):
                     raise LLMError(f"鉴权失败，检查 api_key。{last_err}")
                 if resp.status_code < 500 and resp.status_code != 429:
                     raise LLMError(last_err)
             except requests.RequestException as exc:
-                last_err = str(exc)
+                last_err = mask_secrets(str(exc))
             time.sleep(2 * (attempt + 1))
         raise LLMError(f"调用失败：{last_err}")
 

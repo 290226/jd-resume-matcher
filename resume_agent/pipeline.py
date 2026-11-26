@@ -192,7 +192,7 @@ def run(
 
     report = {
         "run_at": stamp,
-        "resume": str(resume_path),
+        "resume": resume_path.name,     # 只留文件名，避免分享报告时带出完整路径
         "role": profile.get("role_title"),
         "pages_before": orig_pages,
         "pages_after": pages,

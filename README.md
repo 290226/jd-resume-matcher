@@ -50,6 +50,8 @@ python -m PyInstaller --noconfirm --clean --windowed --onefile --name ResumeAgen
 
 工具本身不带模型，改写要靠大模型。Key 用自己的，存在 `C:\Users\<你的用户名>\.resume_agent\config.json`，不会上传到任何地方。
 
+这个文件是明文的，不要把 config.json 发给别人，也不要截图贴到公开的地方。项目目录里没有它，`git` 也看不到它，所以不会被误提交。
+
 默认配置指向 DeepSeek，去 [platform.deepseek.com](https://platform.deepseek.com) 申请，新用户有免费额度。
 
 想用别家也行，任何 OpenAI 兼容接口都能接，改这两个字段：
