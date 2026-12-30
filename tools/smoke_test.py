@@ -141,6 +141,41 @@ def smoke() -> None:
     print(f"  最低字号不低于 {docx_io.FONT_FLOOR_PT}pt：{min(after) >= docx_io.FONT_FLOOR_PT}")
     print(f"  制表位 {tabs_before} -> {tabs_after}（应保持不变）")
 
+    # 形态校验：自然段被拆成短句、被压得过短，都要打回
+    print("\n形态校验：")
+    prose = (
+        "负责公司内部数据平台的日常维护与迭代，参与需求评审并拆解任务，"
+        "和前端、算法同学一起把采集到的原始日志整理成可用的训练数据，"
+        "同时承接了数据清洗脚本的迁移工作，保证历史任务的调度不中断。"
+    )
+    seg = docx_io.Seg(id=1, kind="para", text=prose, para=None, style="Normal")
+    snap2 = docx_io.Snapshot(segs=[seg], total_chars=len(prose))
+    cases = [
+        ("正常改写", "接管内部数据平台的维护与迭代，参与需求评审并拆解任务，与前端和算法同学一起把原始日志整理成训练数据，同时完成清洗脚本迁移，保证历史任务调度不中断。"),
+        ("换行切短句", "接管数据平台维护。\n参与需求评审。\n整理训练数据。"),
+        ("压得过短", "接管数据平台维护，整理训练数据。"),
+        ("拆成一串短句", "接管数据平台日常维护。参与需求评审拆解任务。整理采集原始日志数据。迁移数据清洗脚本任务。保证历史任务调度稳定。协调前端算法推进迭代。承接平台日常维护工作。保障训练数据质量可用。配合团队完成需求交付。维护线上服务稳定运行。"),
+    ]
+    for label, new_text in cases:
+        patch = {"id": "#1", "old": prose, "new": new_text}
+        issues = docx_io.check_shape([patch], snap2)
+        print(f"  {label:<8} -> {'打回：' + '；'.join(issues[0]['reasons']) if issues else '通过'}")
+    # 压缩阶段放宽下限，压短不该打回
+    short = {"id": "#1", "old": prose, "new": "接管数据平台维护与迭代，参与需求评审并拆解任务，与前端和算法同学一起整理训练数据。"}
+    print(f"  压缩放宽 -> {'打回' if docx_io.check_shape([short], snap2, allow_shrink=True) else '通过'}")
+
+    # 技能行只许重排删减，不许塞新词
+    skills = "测试与评测：台架与 HIL 环境搭建、CANoe 总线仿真与 UDS 诊断验证；测试用例设计、自动化测试脚本与工具开发、评测口径与判据库设计、badcase 聚类归因与缺陷闭环"
+    seg3 = docx_io.Seg(id=2, kind="para", text=skills, para=None, style="Normal")
+    snap3 = docx_io.Snapshot(segs=[seg3], total_chars=len(skills))
+    list_cases = [
+        ("只重排", "测试与评测：CANoe 总线仿真与 UDS 诊断验证、台架与 HIL 环境搭建；测试用例设计、自动化测试脚本与工具开发、评测口径与判据库设计、badcase 聚类归因与缺陷闭环"),
+        ("塞关键词", "测试与评测：台架与 HIL 环境搭建、CANoe 总线仿真与 UDS 诊断验证；测试用例设计、自动化测试脚本与工具开发、测试方案、评测口径与判据库设计、测试标准与测试 SOP 文档输出、质量风险、质量管控与缺陷闭环"),
+    ]
+    for label, new_text in list_cases:
+        issues = docx_io.check_shape([{"id": "#2", "old": skills, "new": new_text}], snap3)
+        print(f"  技能行{label} -> {'打回：' + '；'.join(issues[0]['reasons']) if issues else '通过'}")
+
 
 if __name__ == "__main__":
     smoke()

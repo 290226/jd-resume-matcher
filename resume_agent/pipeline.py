@@ -26,6 +26,17 @@ def build_budget(snap: docx_io.Snapshot, orig_pages: int, max_chars: int) -> dic
     }
 
 
+def _drop_patches(patch: dict, bad: list[dict]) -> None:
+    """把被校验拦下的补丁从列表里剔除，那些段落就回退成原文。"""
+    if not bad:
+        return
+    ids = {str(r.get("id", "")).lstrip("#") for r in bad}
+    patch["patches"] = [
+        p for p in patch.get("patches", [])
+        if str(p.get("id", "")).lstrip("#") not in ids
+    ]
+
+
 def _dump(path: Path, obj) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(
@@ -130,14 +141,17 @@ def run(
     _dump(out / "patch_r1.json", patch)
 
     risks = docx_io.check_numbers(patch.get("patches", []), source_text)
+    all_number_risks = list(risks)
     if risks:
         progress(f"    数字校验拦下 {len(risks)} 条疑似编造，已回退为原文")
         _dump(out / "number_risks.json", risks)
-        bad_ids = {str(r["id"]).lstrip("#") for r in risks}
-        patch["patches"] = [
-            p for p in patch.get("patches", [])
-            if str(p.get("id", "")).lstrip("#") not in bad_ids
-        ]
+        _drop_patches(patch, risks)
+
+    shape_risks = docx_io.check_shape(patch.get("patches", []), snap)
+    if shape_risks:
+        progress(f"    形态校验拦下 {len(shape_risks)} 条（被拆成短句或篇幅走样），已回退为原文")
+        _dump(out / "shape_risks.json", shape_risks)
+        _drop_patches(patch, shape_risks)
 
     work_docx = out / "resume_out.docx"
     work_pdf = out / "resume_out.pdf"
@@ -164,12 +178,15 @@ def run(
         _dump(out / f"patch_compress_r{rounds}.json", patch)
 
         risks = docx_io.check_numbers(patch.get("patches", []), source_text)
+        all_number_risks.extend(risks)
         if risks:
-            bad_ids = {str(r["id"]).lstrip("#") for r in risks}
-            patch["patches"] = [
-                p for p in patch.get("patches", [])
-                if str(p.get("id", "")).lstrip("#") not in bad_ids
-            ]
+            _dump(out / f"number_risks_r{rounds}.json", risks)
+            _drop_patches(patch, risks)
+        shape_issues = docx_io.check_shape(patch.get("patches", []), snap, allow_shrink=True)
+        if shape_issues:
+            shape_risks.extend(shape_issues)
+            _dump(out / f"shape_risks_r{rounds}.json", shape_issues)
+            _drop_patches(patch, shape_issues)
         pages, applied, missed = _apply_and_export(resume_path, patch, work_docx, work_pdf)
         progress(f"    压缩后 {pages} 页")
 
@@ -230,7 +247,8 @@ def run(
         "budget": budget,
         "applied": applied,
         "missed": missed,
-        "number_risks": risks,
+        "number_risks": all_number_risks,
+        "shape_risks": shape_risks,
         "review": review,
         "gaps": patch.get("gaps", []),
         "keyword_coverage": patch.get("keyword_coverage", {}),

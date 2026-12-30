@@ -320,6 +320,152 @@ def check_numbers(patches: list[dict], source_text: str) -> list[dict]:
     return risks
 
 
+# ---------- 形态校验 ----------
+
+# 十字以内的句子算短句。连续多个短句堆在一起就是机器味。
+SHORT_SENTENCE_CHARS = 10
+PROSE_MIN_LEN = 50
+PROSE_RATIO_MIN = 0.80
+PROSE_RATIO_MAX = 1.25
+BULLET_MARKS = ("•", "·", "▪", "◦", "-", "*", "●", "■", "◆", "→")
+
+
+def _visible_len(text: str) -> int:
+    return len(re.sub(r"\s+", "", text))
+
+
+def _split_sentences(text: str) -> list[str]:
+    parts = re.split(r"[。；！？!?;]+", text)
+    return [p.strip() for p in parts if p.strip()]
+
+
+def _is_prose(text: str, style: str = "", para=None) -> bool:
+    """判断一段是不是自然段叙述。
+
+    分条列点的 bullet、技能行、课程行不算，那些本来就该短。
+    """
+    t = text.strip()
+    if len(t) < PROSE_MIN_LEN:
+        return False
+    if any(t.startswith(m) for m in BULLET_MARKS):
+        return False
+    if "List" in style or "列表" in style:
+        return False
+    if para is not None:
+        ppr = para._p.pPr
+        if ppr is not None and ppr.numPr is not None:   # 段落上直接挂了项目符号
+            return False
+    if t.count("、") >= 4 and "。" not in t:      # 技能罗列
+        return False
+    return "。" in t or "，" in t
+
+
+def _short_sentence_count(sents: list[str]) -> int:
+    return sum(1 for s in sents if _visible_len(s) <= SHORT_SENTENCE_CHARS)
+
+
+def _is_list_line(text: str) -> bool:
+    """技能行、课程行这类用顿号罗列的行。"""
+    t = text.strip()
+    if "。" in t:
+        return False
+    return t.count("、") + t.count("；") + t.count(";") >= 3
+
+
+def _norm_item(text: str) -> str:
+    return re.sub(r"[\s，,。；;、：:（）()【】\[\]“”\"'/]+", "", text)
+
+
+def _added_items(old_text: str, new_text: str) -> list[str]:
+    """罗列行里新增的条目：新行里的每一项，原文都得能找到出处。
+
+    技能行最容易变成关键词堆砌：模型把 JD 原词直接塞进去，
+    看起来命中率高了，面试一问就露馅。
+    """
+    old_norm = _norm_item(old_text)
+    added = []
+    for item in re.split(r"[、；;，,。：:]", new_text):
+        norm = _norm_item(item)
+        if not norm or norm in old_norm:
+            continue
+        added.append(item.strip())
+    return added
+
+
+def check_shape(
+    patches: list[dict],
+    snap: Snapshot,
+    allow_shrink: bool = False,
+) -> list[dict]:
+    """形态校验：模型不听话时把补丁打回，宁可保留原文也不留 AI 味。
+
+    三条硬约束：
+    1. new 里不许有换行符。补丁只能整段替换，模型想拆段时会用换行符硬切，
+       结果就是一段自然叙述变成多行短句。
+    2. 自然段改写后字数比例要落在 80%-125%。压缩阶段放宽下限，
+       但上限仍然管着，防止越改越长。
+    3. 自然段不许被切成一串短句：新文本句子数变多且多数是十字以内的短句。
+    4. 技能行这类罗列行不许新增原文没有的条目，防关键词堆砌。
+    """
+    issues: list[dict] = []
+    for patch in patches:
+        new_text = patch.get("new") or ""
+        raw_id = str(patch.get("id", "")).lstrip("#").strip()
+        seg = snap.by_id(int(raw_id)) if raw_id.isdigit() else None
+        old_text = (patch.get("old") or (seg.text if seg else "")).strip()
+        style = seg.style if seg else ""
+        reasons: list[str] = []
+
+        if any(ch in new_text for ch in ("\n", "\r", "\u2028", "\u2029")):
+            reasons.append("new 里有换行符，把一段话切成了多行")
+
+        if _is_list_line(old_text):
+            added = _added_items(old_text, new_text)
+            if added:
+                reasons.append(
+                    "罗列行新增了原文没有的条目：" + "、".join(added[:4])
+                )
+
+        if _is_prose(old_text, style, seg.para if seg else None):
+            new_clean = new_text.strip()
+            old_len = _visible_len(old_text)
+            new_len = _visible_len(new_clean)
+            if old_len:
+                ratio = new_len / old_len
+                low = 0.0 if allow_shrink else PROSE_RATIO_MIN
+                if ratio < low or ratio > PROSE_RATIO_MAX:
+                    reasons.append(
+                        f"自然段字数 {old_len} -> {new_len}（{ratio:.0%}），"
+                        f"超出 {PROSE_RATIO_MIN:.0%}-{PROSE_RATIO_MAX:.0%}"
+                    )
+
+            old_sents = _split_sentences(old_text)
+            new_sents = _split_sentences(new_clean)
+            if new_sents:
+                old_short = _short_sentence_count(old_sents) / max(len(old_sents), 1)
+                new_short = _short_sentence_count(new_sents) / len(new_sents)
+                if (
+                    len(new_sents) >= 4
+                    and new_short >= 0.6
+                    and new_short > old_short + 0.2
+                ):
+                    reasons.append(
+                        f"被拆成 {len(new_sents)} 句，其中 "
+                        f"{_short_sentence_count(new_sents)} 句在 "
+                        f"{SHORT_SENTENCE_CHARS} 字以内"
+                    )
+
+        if reasons:
+            issues.append(
+                {
+                    "id": patch.get("id"),
+                    "text": new_text,
+                    "reasons": reasons,
+                }
+            )
+    return issues
+
+
 # ---------- 导出 ----------
 
 def _kill_orphan_word(since: float) -> None:
